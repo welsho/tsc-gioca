@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141414">
+<title>The Swish Club · Prenotazioni</title>
+<link rel="icon" href="logo.png">
+<style>
+@font-face{font-family:Sport;src:url(font.otf);font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;text-align:center;background:#141414;color:#D4C0A6;font:400 19px/1.45 system-ui,sans-serif}
+img{width:min(260px,62vw);height:auto}
+h1{font:400 clamp(32px,9vw,54px)/1 Sport,Impact,sans-serif;text-transform:uppercase;color:#B5F23D;text-shadow:0 3px 0 #000}
+p{max-width:34ch}
+button{font:400 24px/1 Sport,Impact,sans-serif;text-transform:uppercase;padding:18px 30px;border:4px solid #000;background:#E8781E;color:#141414;box-shadow:6px 6px 0 #D4C0A6;cursor:pointer}
+button:focus-visible{outline:4px solid #FFD23F;outline-offset:4px}
+button:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #D4C0A6}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<img src="logo.png" alt="The Swish Club" width="600" height="575">
+<h1 id="titolo" role="status">Ti porto in campo</h1>
+<p id="testo">Cerco la partita di stasera.</p>
+<button id="riprova" type="button" hidden>Riprova</button>
+<noscript>Serve JavaScript acceso.</noscript>
+<script>
+// Link fisso dei conduttori. Il codice sta dopo il #: il browser non lo manda mai a GitHub.
+// Qui c'è solo l'indirizzo della serata (indirizzo.json), scritto dalla regia.
+(() => {
+  const CODICE = /^[a-z]{2,12}-[a-z0-9]{8,24}$/, INDIRIZZO = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+  const API = 'https://api.github.com/repos/welsho/tsc-gioca/contents/indirizzo.json';
+  const $ = id => document.getElementById(id);
+  let prove = 0, timer = 0, giro = 0;
+  const codice = () => { try { return decodeURIComponent(location.hash.slice(1)).trim().toLowerCase(); } catch { return ''; } };
+  const dire = (t, p, b) => { $('titolo').textContent = t; $('testo').textContent = p; $('riprova').hidden = !b; };
+  const con = (u, o) => fetch(u, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined, ...o });
+  async function indirizzo() {
+    try { const r = await con(API + '?t=' + Date.now(), { headers: { Accept: 'application/vnd.github.raw+json' } }); if (r.ok) return (await r.json()).indirizzo; } catch {}
+    const r = await con('indirizzo.json?t=' + Date.now());
+    return (await r.json()).indirizzo;
+  }
+  async function cerca() {
+    const mio = ++giro; clearTimeout(timer);
+    const c = codice();
+    if (!CODICE.test(c)) return dire('Link incompleto', 'Apri il link personale che ti ha mandato la regia, tutto intero.', false);
+    dire('Ti porto in campo', 'Cerco la partita di stasera.', false);
+    let u = null, rete = true;
+    try { u = await indirizzo(); } catch { rete = false; }
+    if (mio !== giro) return;
+    if (typeof u === 'string' && INDIRIZZO.test(u)) {
+      try { await con(u + '/vivo', { mode: 'no-cors' }); if (mio === giro) location.replace(u + '/' + c); return; } catch {}
+    }
+    if (mio !== giro) return;
+    prove++;
+    dire(rete ? 'Si gioca tra poco' : 'Sei senza rete', rete ? 'La regia non ha ancora aperto. Lascia questa pagina aperta: entri da solo.' : 'Controlla la connessione.', true);
+    timer = setTimeout(cerca, prove < 8 ? 20000 : 80000);   // GitHub: massimo 60 letture all'ora
+  }
+  $('riprova').addEventListener('click', cerca);
+  addEventListener('hashchange', cerca);
+  cerca();
+})();
+</script>
+</body>
+</html>
