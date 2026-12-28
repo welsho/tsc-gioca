@@ -52,7 +52,7 @@ button:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #D4C0A6}
     try { u = await indirizzo(); } catch { rete = false; }
     if (mio !== giro) return;
     if (typeof u === 'string' && INDIRIZZO.test(u)) {
-      try { await con(u + '/vivo', { mode: 'no-cors' }); if (mio === giro) location.replace(u + '/' + c); return; } catch {}
+      try { const r = await con(u + '/vivo'); if (r.ok && (await r.text()).trim() === 'ok') { if (mio === giro) location.replace(u + '/' + c); return; } } catch {}   // un indirizzo vecchio dà una pagina d'errore: lì non si va
     }
     if (mio !== giro) return;
     prove++;
